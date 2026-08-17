@@ -9,4 +9,4 @@ dependencies = [
 ]
 
 [tool.poetry]
-paclage-mode = false
+package-mode = false
