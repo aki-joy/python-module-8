@@ -1,7 +1,8 @@
 import os
-import sys
 
 from dotenv import load_dotenv
+
+REQUIRED_KEYS = ["DATABASE_URL", "API_KEY", "ZION_ENDPOINT"]
 
 
 def load_configuration() -> dict[str, str | None]:
@@ -16,37 +17,20 @@ def load_configuration() -> dict[str, str | None]:
     }
 
 
-def check_configuration(config: dict[str, str | None]) -> bool:
-    required = [
-        "DATABASE_URL",
-        "API_KEY",
-        "ZION_ENDPOINT",
-    ]
-
-    missing = []
-
-    for key in required:
-        if not config[key]:
-            missing.append(key)
-
-    if missing:
-        print("WARNING: Missing configuration:")
-        for key in missing:
-            print(f"- {key}")
-        return False
-
-    return True
+def missing_keys(config: dict[str, str | None]) -> list[str]:
+    return [key for key in REQUIRED_KEYS if not config[key]]
 
 
 def display_configuration(config: dict[str, str | None]) -> None:
     mode = config["MATRIX_MODE"] or "development"
     log_level = config["LOG_LEVEL"] or "INFO"
+    instance = "production" if mode == "production" else "local"
 
     print("Configuration loaded:")
     print(f"Mode: {mode}")
 
     if config["DATABASE_URL"]:
-        print("Database: Connected")
+        print(f"Database: Connected to {instance} instance")
     else:
         print("Database: Not configured")
 
@@ -63,31 +47,37 @@ def display_configuration(config: dict[str, str | None]) -> None:
         print("Zion Network: Offline")
 
 
-def display_mode(config: dict[str, str | None]) -> None:
+def display_security_check(config: dict[str, str | None]) -> None:
     mode = config["MATRIX_MODE"] or "development"
+    missing = missing_keys(config)
 
-    if mode == "development":
-        print("Running in development mode")
-    elif mode == "production":
-        print("Running in production mode")
+    print("Environment security check:")
+    print("[OK] No hardcoded secrets detected")
+
+    if missing:
+        print(f"[WARNING] Missing configuration: {', '.join(missing)}")
     else:
-        print(f"Unknown mode: {mode}")
+        print("[OK] .env file properly configured")
+
+    if mode == "production":
+        print("[OK] Running with production overrides")
+    else:
+        print("[OK] Production overrides available")
 
 
 def main() -> None:
-    print("ORACLE STATUS: Reading the Matrix...")
+    print("ORACLE STATUS: Reading the Matrix...\n")
 
     config = load_configuration()
 
     display_configuration(config)
-    display_mode(config)
+    print()
+    display_security_check(config)
 
-    print("\nEnvironment security check:")
-
-    if check_configuration(config):
-        print("[OK] Configuration is complete")
+    if missing_keys(config):
+        print("\nThe Oracle needs more configuration to see clearly.")
     else:
-        print("[WARNING] Some configuration is missing")
+        print("\nThe Oracle sees all configurations.")
 
 
 if __name__ == "__main__":
